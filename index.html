@@ -4,204 +4,314 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deriv Digit Analyzer</title>
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
-:root{--bg:#0e0e0e;--panel:#151717;--line:#2a3036;--red:#ff444f;--green:#00c390;--mut:#8f9aa3}
-body{background:var(--bg);color:#e6e9e9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px}
-input,select{background:#0e0e0e;border:1px solid #333b42;border-radius:6px;padding:.45rem .55rem;width:100%;color:#fff;font-size:.875rem}
-input:focus,select:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
-label{font-size:.72rem;color:var(--mut);display:block;margin:.5rem 0 .2rem}
-.btn{padding:.55rem 1rem;border-radius:6px;font-weight:600;font-size:.875rem}
-.btn:disabled{opacity:.35;cursor:not-allowed}
-.red{background:var(--red);color:#fff}.grn{background:var(--green);color:#04120d}.gry{background:#2a3036;color:#fff}
-.win{color:var(--green)}.loss{color:var(--red)}
-.tab{padding:.5rem .8rem;border-radius:6px;background:#1d2226;font-size:.8rem;white-space:nowrap;border:1px solid var(--line)}
-.tab.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-.bar{height:6px;background:#242a30;border-radius:3px;overflow:hidden}.bar>div{height:100%;transition:width .25s}
-.dbox{border:2px solid var(--line);border-radius:8px;padding:.5rem;text-align:center;transition:border-color .2s}
-.dbox.hot{border-color:var(--green);background:#06231c}.dbox.cold{border-color:var(--red);background:#2a0a0e}
-.dbox.now{box-shadow:0 0 0 2px #fff}
-.chip{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;border-radius:6px;background:#1d2226;font-weight:700;font-size:.9rem}
-th{color:var(--mut);font-weight:500;text-align:left;padding:.4rem .5rem;font-size:.75rem}
-td{padding:.4rem .5rem;font-size:.8rem;border-top:1px solid var(--line);white-space:nowrap}
+:root{--red:#ff444f;--green:#00c390;--line:#2a3036;--mut:#8f9aa3}
+*{box-sizing:border-box}
+body{margin:0;background:#0e0e0e;color:#e6e9e9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+header b{font-size:1.2rem}header b span{color:var(--red)}
+#banner{text-align:center;font-weight:800;font-size:1.4rem;padding:8px;background:#3a2f00;color:#ffd33d}
+main{display:grid;gap:14px;padding:12px;grid-template-columns:minmax(0,1fr)}main>*{min-width:0}
+@media(min-width:1024px){main{grid-template-columns:330px minmax(0,1fr)}}
+.card{background:#151717;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+main>*>.card:last-child{margin-bottom:0}
+h2{font-size:1rem;margin:0 0 8px}
+label{font-size:.72rem;color:var(--mut);display:block;margin-top:6px}
+input,select{width:100%;background:#0e0e0e;border:1px solid #333b42;border-radius:6px;padding:.6rem;color:#fff;font-size:.9rem;margin:3px 0 4px}
+input[type=checkbox]{width:auto;margin:0 6px 0 0}
+button{width:100%;padding:.65rem;margin-top:8px;border:0;border-radius:6px;font-weight:700;font-size:.9rem;color:#fff;background:var(--red);cursor:pointer}
+button.grn{background:var(--green);color:#04120d}button.gry{background:#2a3036}button:disabled{opacity:.35;cursor:not-allowed}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.g2 button{margin-top:8px}
+.mut{color:var(--mut);font-size:.75rem}.win{color:var(--green)}.loss{color:var(--red)}
+.dg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}@media(min-width:700px){.dg{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.dbox{border:2px solid var(--line);border-radius:8px;padding:6px;text-align:center}
+.dbox.hot{border-color:var(--green);background:#06231c}.dbox.cold{border-color:var(--red);background:#2a0a0e}.dbox.now{box-shadow:0 0 0 2px #fff}
+.bar{height:6px;background:#242a30;border-radius:3px;overflow:hidden;display:flex}.bar>div{height:100%}
+.two{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}@media(min-width:700px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.chip{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;border-radius:6px;background:#1d2226;font-weight:700}
+table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;text-align:left;padding:.4rem;font-size:.75rem}td{padding:.4rem;font-size:.8rem;border-top:1px solid var(--line);white-space:nowrap}
+.scroll{overflow:auto;max-height:240px}#log{white-space:pre-wrap;font-size:.75rem;color:#aaa;max-height:160px;overflow:auto}
+canvas{width:100%;height:180px;display:block}
+footer{text-align:center;color:var(--mut);font-size:.75rem;padding:16px;border-top:1px solid var(--line)}
+
+/* ---- no sideways scrolling ---- */
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; width:100%; max-width:100vw; overflow-x:hidden; }
+body { position:relative; }
+img, canvas, svg, table { max-width:100% !important; }
+canvas { width:100% !important; height:auto !important; display:block; }
+input, select, button { min-width:0; max-width:100%; }
+.grid, .digit-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.form-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+#log, .connection-log {
+  white-space:pre-wrap !important;
+  word-break:break-all !important;
+  overflow-wrap:anywhere !important;
+  overflow-x:hidden !important;
+  max-height:180px; overflow-y:auto;
+}
+table { display:block; overflow-x:auto; }
+.last-digits { display:flex; flex-wrap:wrap; gap:4px; max-width:100%; }
+header>*{min-width:0;overflow-wrap:anywhere}
+.card,.card *{overflow-wrap:anywhere}
+.card button,.card select,.card input{overflow-wrap:normal}
 </style>
 </head>
 <body>
-<header class="flex items-center justify-between px-4 py-3 border-b" style="border-color:var(--line)">
-  <div class="text-xl font-bold"><span style="color:var(--red)">deriv</span> digit analyzer</div>
-  <div id="conn" class="text-xs text-gray-400">Disconnected</div>
-</header>
-<div id="banner" class="text-center font-extrabold text-2xl py-2 tracking-wide" style="background:#3a2f00;color:#ffd33d">DEMO MODE</div>
+<header><b><span>deriv</span> digit analyzer</b><div class="mut" style="text-align:right;font-size:.75rem">Ticks: <span id="stPub">Disconnected</span><br>Account: <span id="stAcc">Disconnected</span></div></header>
+<div id="banner">DEMO MODE</div>
 
-<main class="p-3 sm:p-4 grid gap-4 lg:grid-cols-[320px_1fr]">
-<aside class="space-y-4">
-  <section class="card p-4">
-    <h2 class="font-semibold mb-2">Connect to Deriv</h2>
-    <div class="flex gap-2 mb-2"><button id="mDemo" class="btn red flex-1">Demo</button><button id="mReal" class="btn gry flex-1">Real</button></div>
-    <label for="appId">App ID</label>
-    <input id="appId" type="text" value="" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your App ID from http://developers.deriv.com">
-    <p class="text-xs text-gray-400 mt-1">Get free App ID from http://developers.deriv.com &gt; Register App &gt; Copy App ID</p>
-    <label for="token">API token (Read + Trade). Leave empty for analysis only.</label>
-    <input id="token" type="password" placeholder="Paste your token" autocomplete="off">
-    <button id="btnConn" class="btn red w-full mt-3">Connect</button>
-    <button id="btnTest" class="btn gry w-full mt-2">TEST CONNECTION</button>
-    <p id="err" class="text-xs loss mt-2"></p>
-    <div class="grid grid-cols-3 gap-2 text-xs mt-3">
-      <div><div class="text-gray-400">Balance</div><div id="bal" class="font-bold">-</div></div>
-      <div><div class="text-gray-400">Account</div><div id="acc" class="font-bold">-</div></div>
-      <div><div class="text-gray-400">Currency</div><div id="cur" class="font-bold">-</div></div>
-    </div>
+<main>
+<aside>
+  <section class="card">
+    <h2>Live ticks (no login needed)</h2>
+    <button id="btnPub">CONNECT PUBLIC TICKS</button>
+    <button id="btnDis" class="gry">Disconnect</button>
+    <p id="err" class="loss mut"></p>
   </section>
 
-  <section class="card p-4">
-    <label class="flex items-center gap-2 !text-sm !text-gray-100 !m-0"><input id="auto" type="checkbox" style="width:auto"> Auto Trade Matches/Differs</label>
-    <div id="autoBox" class="hidden">
+  <section class="card">
+    <h2>Demo / Real account (optional)</h2>
+    <div class="g2"><button id="mDemo">Demo</button><button id="mReal" class="gry">Real</button></div>
+    <p class="mut">Only needed for balance and auto trade. Paste your own details, nothing is saved in the code. Deriv gives a separate socket URL for Demo and Real accounts.</p>
+    <label for="appId">1. App ID</label>
+    <input id="appId" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your App ID">
+    <label for="pat">2. PAT token</label>
+    <input id="pat" type="password" autocomplete="off" placeholder="Paste your PAT token">
+    <button id="btnLoad" class="gry">3. LOAD MY ACCOUNTS</button>
+    <label for="accSel">4. Account (matches the mode selected above)</label>
+    <select id="accSel"><option value="">Load accounts first</option></select>
+    <button id="btnAcc">5. CONNECT SELECTED ACCOUNT</button>
+    <div class="g2 mut" style="margin-top:8px"><div>Balance<br><b id="bal" style="color:#fff">-</b></div><div>Account<br><b id="accShow" style="color:#fff">-</b></div></div>
+  </section>
+
+  <section class="card">
+    <label style="margin:0;font-size:.9rem;color:#fff"><input id="auto" type="checkbox">Auto Trade Matches/Differs</label>
+    <div id="autoBox" hidden>
       <label for="atype">Contract on the hottest digit</label>
       <select id="atype"><option value="DIGITMATCH">Matches</option><option value="DIGITDIFF">Differs</option></select>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="g2">
         <div><label for="stake">Stake</label><input id="stake" type="number" value="0.35" min="0.35" step="0.05"></div>
         <div><label for="max">Max trades</label><input id="max" type="number" value="20" min="1"></div>
         <div><label for="tp">Take profit ($)</label><input id="tp" type="number" value="10" min="0.1" step="0.1"></div>
         <div><label for="sl">Stop loss ($)</label><input id="sl" type="number" value="10" min="0.1" step="0.1"></div>
       </div>
-      <p class="text-xs text-gray-400 mt-2">Martingale is OFF. 1 tick per trade. Needs a token.</p>
-      <div class="grid grid-cols-2 gap-2 mt-3"><button id="btnStart" class="btn grn" disabled>Start</button><button id="btnStop" class="btn red" disabled>Stop</button></div>
-      <div class="grid grid-cols-4 gap-1 text-center mt-3 text-xs">
-        <div><div class="text-gray-400">Trades</div><b id="sT">0</b></div><div><div class="text-gray-400">Wins</div><b id="sW" class="win">0</b></div>
-        <div><div class="text-gray-400">Losses</div><b id="sL" class="loss">0</b></div><div><div class="text-gray-400">P/L</div><b id="sP">0.00</b></div>
-      </div>
+      <p class="mut">Martingale OFF. 1 tick per trade. Needs a connected account.</p>
+      <p id="startMsg" class="loss mut" style="margin:6px 0 0"></p>
+      <div class="g2"><button id="btnStart" class="grn">Start</button><button id="btnStop" disabled>Stop</button></div>
+      <div class="g2 mut" style="margin-top:10px;text-align:center"><div>Trades <b id="sT" style="color:#fff">0</b> | W <b id="sW" class="win">0</b> | L <b id="sL" class="loss">0</b></div><div>P/L <b id="sP">0.00</b></div></div>
     </div>
   </section>
 </aside>
 
-<div class="space-y-4 min-w-0">
-  <div class="flex gap-2 overflow-x-auto pb-1" id="tabs"></div>
-
-  <section class="card p-4">
-    <div class="flex justify-between items-center mb-3"><h2 class="font-semibold" id="title">Digit distribution</h2><div class="text-sm text-gray-400">Ticks: <b id="n" class="text-white">0</b> &nbsp; Last price: <b id="last" class="text-white font-mono">-</b></div></div>
-    <div id="digits" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
-    <div class="text-xs text-gray-400 mt-2"><span class="win">Green</span> = hottest digit, <span class="loss">red</span> = coldest digit, white outline = latest digit.</div>
+<div>
+  <section class="card">
+    <select id="symbol"></select>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
+      <div style="font-size:1.8rem;font-weight:700" id="price">-</div>
+      <div class="mut">Last digit <b id="digit" style="color:#ffd33d;font-size:1.3rem">-</b> | Ticks <b id="n" style="color:#fff">0</b></div>
+    </div>
   </section>
 
-  <section class="card p-4 border-l-4" style="border-left-color:#ffd33d">
-    <h2 class="font-semibold mb-1">Prediction (statistical only)</h2>
-    <div id="pred" class="text-sm">Waiting for data...</div>
-    <div id="sugg" class="text-sm mt-2"></div>
-    <p class="text-xs text-gray-400 mt-2">Based on history, NOT a guarantee. Each tick is independent, so a hot digit does not make it more likely to appear next.</p>
-  </section>
+  <section class="card"><h2>Digit distribution</h2><div id="digits" class="dg"></div>
+    <p class="mut"><span class="win">Green</span> = hottest, <span class="loss">red</span> = coldest, white outline = latest digit.</p></section>
 
-  <section class="grid md:grid-cols-2 gap-4">
-    <div class="card p-4 space-y-3"><h2 class="font-semibold">Even / Odd and Over / Under 5</h2><div id="pairs" class="space-y-3"></div></div>
-    <div class="card p-4"><h2 class="font-semibold mb-2">Other ranges</h2><div id="ranges" class="grid grid-cols-2 gap-3"></div></div>
-  </section>
+  <section class="card" style="border-left:4px solid #ffd33d"><h2>Prediction (statistical only)</h2>
+    <div id="pred" style="font-size:.9rem">Waiting for data...</div><div id="sugg" style="font-size:.9rem;margin-top:8px"></div>
+    <p class="mut">Based on history, NOT a guarantee. Each tick is independent, so a hot digit does not make it more likely to appear next.</p></section>
 
-  <section class="card p-4">
-    <h2 class="font-semibold mb-2">Last 20 digits (newest on the right)</h2>
-    <div id="last20" class="flex flex-wrap gap-1.5"></div>
-  </section>
+  <div class="two" style="margin-bottom:14px">
+    <section class="card" style="margin:0"><h2>Even / Odd and Over / Under 5</h2><div id="pairs"></div></section>
+    <section class="card" style="margin:0"><h2>Other ranges</h2><div id="ranges"></div></section>
+  </div>
 
-  <section class="card p-4">
-    <h2 class="font-semibold mb-2">Live price (last 80 ticks)</h2>
-    <canvas id="chart" class="w-full" style="height:180px"></canvas>
-  </section>
-
-  <section class="card p-4">
-    <h2 class="font-semibold mb-2">Auto trade history</h2>
-    <div class="overflow-x-auto max-h-64 overflow-y-auto"><table class="w-full"><thead><tr><th>Time</th><th>Market</th><th>Contract</th><th>Stake</th><th>Result</th><th>Profit</th></tr></thead><tbody id="hist"></tbody></table></div>
-  </section>
+  <section class="card"><h2>Last 20 digits (newest on the right)</h2><div id="last20" class="last-digits" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div></section>
+  <section class="card"><h2>Live price (last 80 ticks)</h2><canvas id="chart"></canvas></section>
+  <section class="card"><h2>Auto trade history</h2><div class="scroll"><table><thead><tr><th>Time</th><th>Market</th><th>Contract</th><th>Stake</th><th>Result</th><th>Profit</th></tr></thead><tbody id="hist"></tbody></table></div></section>
+  <section class="card"><h2>Connection log</h2><div id="log"></div></section>
 </div>
 </main>
-
-<footer class="text-center text-xs text-gray-400 p-4 border-t" style="border-color:var(--line)">This is statistical analysis of past ticks, not a guarantee. Deriv is random. Test on Demo first.</footer>
+<footer>This is statistical analysis of past ticks, not a guarantee. Deriv is random. Test on Demo first.</footer>
 
 <script>
 const $=id=>document.getElementById(id),f2=n=>(+n).toFixed(2);
-const SYMS=[['1HZ100V','Volatility 100 (1s)'],['R_75','Volatility 75'],['R_50','Volatility 50'],['R_25','Volatility 25']];
+const PUBLIC_URL='wss://api.derivws.com/trading/v1/options/ws/public';
+const ACCOUNTS_URL='https://api.derivws.com/trading/v1/options/accounts';
+const OTP_BASE=ACCOUNTS_URL+'/';
+const SYMS=[['1HZ100V','Volatility 100 (1s)'],['1HZ75V','Volatility 75 (1s)'],['1HZ50V','Volatility 50 (1s)'],['1HZ25V','Volatility 25 (1s)'],['1HZ10V','Volatility 10 (1s)'],['R_100','Volatility 100'],['R_75','Volatility 75'],['R_50','Volatility 50'],['R_25','Volatility 25'],['R_10','Volatility 10']];
 const NAME=Object.fromEntries(SYMS);
-let ws=null,mode='demo',authed=false,hasToken=false,sym='1HZ100V',prices=[],digits=[],pip=2,loaded=false,reqId=0;
-let running=false,pending=false,bal=0,cur='USD',st={t:0,w:0,l:0,pl:0},hot=0;
+SYMS.forEach(([v,t])=>$('symbol').add(new Option(t,v)));
+$('symbol').value='R_100';
+let pubWs=null,accWs=null,pubManual=false,retry=0,req=10,sym='R_100',prices=[],digits=[],pip=2,firstTick=false;
+let running=false,pending=false,bal=0,cur='USD',st={t:0,w:0,l:0,pl:0},hot=0,real=false,accList=[];
+let balRx=false,accManual=true,accRetry=0,lastCreds=null,accOpenAt=0,waitLogged=false,accPingT=null,lastAmount=0,rT=0,rDirty=false,lastRender=0;
+const MIN_TICKS=30,ACC_PING_MS=0; // ACC_PING_MS=0 means no ping on the account socket. Set e.g. 25000 to test a keepalive.
 
-/* ---------- tabs ---------- */
-SYMS.forEach(([s,n])=>{const b=document.createElement('button');b.className='tab'+(s===sym?' on':'');b.textContent=n;b.dataset.s=s;
-  b.onclick=()=>{if(running){setErr('Stop the bot before changing market.');return}sym=s;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.s===s));if(ws)loadSym()};$('tabs').append(b)});
-
-/* ---------- connect ---------- */
-function setMode(m){mode=m;$('mDemo').className='btn flex-1 '+(m==='demo'?'red':'gry');$('mReal').className='btn flex-1 '+(m==='real'?'red':'gry');
-  const b=$('banner');if(m==='demo'){b.textContent='DEMO MODE';b.style.background='#3a2f00';b.style.color='#ffd33d'}else{b.textContent='REAL MONEY MODE';b.style.background='#5c0a12';b.style.color='#fff'}}
-$('mDemo').onclick=()=>{if(mode!=='demo'){disconnect();setMode('demo')}};
-$('mReal').onclick=()=>{if(mode!=='real'&&confirm('Trading is risky. You can lose real money.\n\nSwitch to REAL mode?')){disconnect();setMode('real')}};
-const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+const setPub=(t,c)=>{$('stPub').textContent=t;$('stPub').style.color=c||'#8f9aa3'};
+const setStatus=(t,c)=>{$('stAcc').textContent=t;$('stAcc').style.color=c||'#8f9aa3'}; // account status
 const setErr=t=>$('err').textContent=t||'';
-function disconnect(){stopBot();if(ws){ws.onclose=null;ws.close()}ws=null;authed=false;hasToken=false;pending=false;loaded=false;
-  $('conn').textContent='Disconnected';$('btnConn').textContent='Connect';['bal','acc','cur'].forEach(i=>$(i).textContent='-');updBtns()}
-function connect(){
-  const appId=$('appId').value.trim(); // App ID is a string, never converted to a number
-  const t=$('token').value.trim();
-  if(!appId){alert('Please enter App ID');return}
-  hasToken=!!t;setErr('');$('conn').textContent='Connecting...';
-  try{ws=new WebSocket(`wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId)}`)}
-  catch(e){ws=null;const m='Connection failed: '+e.message;setErr(m);$('conn').textContent=m;return}
-  ws.onopen=()=>{if(t)send({authorize:t});else{$('conn').textContent='Connected (analysis only)';$('btnConn').textContent='Disconnect';loadSym()}};
-  ws.onmessage=e=>handle(JSON.parse(e.data));
-  ws.onerror=()=>{const m='Connection failed - Check App ID, check internet, make sure you pasted the full App ID with no spaces';setErr(m);$('conn').textContent=m};
-  ws.onclose=e=>{const had=$('err').textContent;disconnect();
-    $('conn').textContent='Disconnected - Click Connect again'+(e&&e.code?` (code ${e.code}${e.reason?': '+e.reason:''})`:'');
-    if(!had)setErr('Disconnected - Click Connect again')};
-}
-$('btnConn').onclick=()=>{if(ws){disconnect();return}connect()};
-$('btnTest').onclick=()=>{
-  if(!$('appId').value.trim()){alert('Paste your App ID first');return}
-  if(ws)disconnect();
-  $('token').value='';connect();
-};
-function loadSym(){loaded=false;prices=[];digits=[];send({forget_all:'ticks'});reqId++;
-  $('title').textContent='Digit distribution: '+NAME[sym]+' (loading 1000 ticks...)';
-  send({ticks_history:sym,count:1000,end:'latest',style:'ticks',req_id:reqId});send({ticks:sym,subscribe:1})}
+const logs=[];
+function log(m){logs.unshift(new Date().toLocaleTimeString()+' '+m);if(logs.length>40)logs.length=40;$('log').textContent=logs.join('\n')}
+function logErr(tag,m){log('['+tag+'] ERROR '+(m.error.code||'')+': '+(m.error.message||JSON.stringify(m.error))+(m.echo_req?' (request: '+Object.keys(m.echo_req).filter(k=>k!=='req_id').join(',')+')':''));log('['+tag+'] ERROR JSON '+JSON.stringify(m));setErr(m.error.message||'Error')}
+function banner(r){real=r;const b=$('banner');if(r){b.textContent='REAL MONEY MODE';b.style.background='#5c0a12';b.style.color='#fff'}else{b.textContent='DEMO MODE';b.style.background='#3a2f00';b.style.color='#ffd33d'}}
+function sendPub(o){if(pubWs&&pubWs.readyState===1){pubWs.send(JSON.stringify(o));log('[PUB] SEND '+JSON.stringify(o));return true}return false}
+function sendAcc(o){if(accWs&&accWs.readyState===1){if(!o.req_id)o.req_id=++req;const j=JSON.stringify(o);log('[ACC] SEND '+j);accWs.send(j);return true}return false}
 const dig=p=>+p.toFixed(pip).slice(-1);
 
-function handle(m){
-  if(m.error){setErr(m.error.message);if(m.msg_type==='authorize'){disconnect();$('conn').textContent='Error: '+m.error.message}
-    if(m.msg_type==='proposal'||m.msg_type==='buy'){pending=false;stopBot('Trade error: '+m.error.message)}return}
+/* ---------- PUBLIC socket: ticks only ---------- */
+function openPublic(){
+  closePublic();pubManual=false;
+  setPub('Connecting...');log('[PUB] connecting');
+  let s;try{s=new WebSocket(PUBLIC_URL)}catch(e){setPub('Failed: '+e.message,'#ff444f');setErr(e.message);return}
+  pubWs=s;
+  s.onopen=()=>{if(pubWs!==s)return;retry=0;setErr('');setPub('Connected','#00c390');log('[PUB] OPEN');sendPub({ticks:sym,subscribe:1,req_id:2})};
+  s.onmessage=e=>{if(pubWs!==s)return;let m;try{m=JSON.parse(e.data)}catch{log('[PUB] non-JSON message');return}onPub(m)};
+  s.onerror=()=>{if(pubWs!==s)return;const t='Public socket error - check internet, a blocking extension, or a preview that blocks websockets';setErr(t);setPub(t,'#ff444f');log('[PUB] socket error')};
+  s.onclose=e=>{if(pubWs!==s)return;pubWs=null;setPub('Disconnected - Click Connect again (code '+e.code+(e.reason?': '+e.reason:'')+')','#ff444f');log('[PUB] CLOSED '+e.code);updBtns();
+    if(!pubManual&&retry<5){retry++;const w=Math.min(1000*2**retry,15000);log('[PUB] reconnect in '+w/1000+'s');setTimeout(()=>{if(!pubWs&&!pubManual)openPublic()},w)}};
+}
+function closePublic(){pubManual=true;if(pubWs){const s=pubWs;pubWs=null;try{s.close()}catch{}}}
+function onPub(m){
+  if(m.msg_type!=='tick')log('[PUB] msg_type: '+m.msg_type+(m.req_id?' (req_id '+m.req_id+')':''));
+  if(m.error){logErr('PUB',m);return}
+  if(m.msg_type==='tick'&&m.tick){
+    if(m.tick.symbol!==sym)return;
+    if(m.tick.pip_size!=null)pip=m.tick.pip_size;
+    const q=+m.tick.quote;
+    if(!firstTick){firstTick=true;log('[PUB] FIRST TICK '+m.tick.symbol+' quote '+m.tick.quote)}
+    prices.push(q);const dg=dig(q);digits.push(dg);if(prices.length>1000){prices.shift();digits.shift()}
+    $('price').textContent=q.toFixed(pip);$('digit').textContent=dg;$('n').textContent=digits.length;
+    scheduleRender();
+    if(running&&!pending)placeTrade();
+  }
+}
+function resetData(){prices=[];digits=[];firstTick=false;$('n').textContent='0';$('price').textContent='-';$('digit').textContent='-';render();updBtns()}
+$('btnPub').onclick=()=>{resetData();openPublic()};
+$('btnDis').onclick=()=>{closePublic();setPub('Disconnected','#ff444f')};
+$('symbol').onchange=()=>{
+  if(running){$('symbol').value=sym;setErr('Stop the bot before changing market.');return}
+  sym=$('symbol').value;resetData();if(pubWs)openPublic(); // reconnect public only, the account socket is untouched
+};
+
+/* ---------- ACCOUNT socket: balance and trading only ---------- */
+const life=()=>accOpenAt?Math.round((Date.now()-accOpenAt)/1000):0;
+function clearAcc(){bal=0;balRx=false;$('bal').textContent='-';$('accShow').textContent='-';setStatus('Disconnected','#ff444f');$('btnAcc').textContent='5. CONNECT SELECTED ACCOUNT'}
+function openAccount(url){
+  closeAccount();
+  setStatus('Connecting...');log('[ACC] connecting');
+  let s;try{s=new WebSocket(url)}catch(e){setStatus('Failed: '+e.message,'#ff444f');setErr(e.message);log('[ACC] constructor error: '+e.message);return}
+  accWs=s;
+  s.onopen=()=>{if(accWs!==s)return;accOpenAt=Date.now();accRetry=0;waitLogged=false;setStatus('Connected','#00c390');log('[ACC] OPEN');sendAcc({balance:1,subscribe:1,req_id:1});
+    $('btnAcc').textContent='DISCONNECT ACCOUNT';clearInterval(accPingT);if(ACC_PING_MS>0)accPingT=setInterval(()=>sendAcc({ping:1}),ACC_PING_MS);updBtns()};
+  s.onmessage=e=>{if(accWs!==s)return;let m;try{m=JSON.parse(e.data)}catch{log('[ACC] non-JSON message');return}onAcc(m)};
+  s.onerror=()=>{if(accWs!==s)return;const t='Account socket error - see log for close code';setErr(t);log('[ACC] onerror (readyState '+s.readyState+', open for '+life()+'s)')};
+  s.onclose=e=>{if(accWs!==s)return;accWs=null;clearInterval(accPingT);const hadPending=pending;pending=false;
+    log('[ACC] onclose code='+e.code+' reason='+(e.reason||'(none)')+' wasClean='+e.wasClean+' open for '+life()+'s');
+    if(hadPending)log('[ACC] a trade was in flight when the socket closed. Check your Deriv statement for its result.');
+    clearAcc();
+    if(running&&!accManual&&lastCreds)scheduleReconnect();else stopBot(running?'Account disconnected. Bot stopped.':'');
+    updBtns()};
+}
+function closeAccount(){clearInterval(accPingT);if(accWs){const s=accWs;accWs=null;try{s.close()}catch{}}pending=false}
+function disconnectAccount(){accManual=true;stopBot();closeAccount();clearAcc();updBtns()}
+function scheduleReconnect(){
+  if(accRetry>=5){stopBot('Account reconnect failed 5 times. Bot stopped.');return}
+  accRetry++;const w=Math.min(1000*2**accRetry,15000);
+  log('[ACC] auto-reconnect '+accRetry+'/5 in '+w/1000+'s (bot running, requesting a fresh OTP)');
+  setStatus('Disconnected - reconnecting '+accRetry+'/5','#ff444f');
+  setTimeout(async()=>{if(accWs||accManual||!running)return;const ok=await connectFlow(lastCreds,true);if(!ok&&running&&!accManual&&!accWs)scheduleReconnect()},w);
+}
+function onAcc(m){
+  log('[ACC] msg_type: '+m.msg_type+(m.req_id?' (req_id '+m.req_id+')':''));
+  if(m.error){logErr('ACC',m);if(m.msg_type==='proposal'||m.msg_type==='buy'){pending=false;stopBot('Trade error: '+m.error.message)}return}
   switch(m.msg_type){
-    case 'authorize':{const a=m.authorize,v=!!a.is_virtual;
-      if((mode==='demo')!==v){setErr(v?'Demo token, but Real mode is selected.':'Real token, but Demo mode is selected. Use a demo token or switch to Real on purpose.');disconnect();return}
-      authed=true;cur=a.currency;bal=+a.balance;$('acc').textContent=a.loginid;$('cur').textContent=cur;$('bal').textContent=f2(bal);
-      $('conn').textContent='Connected';$('btnConn').textContent='Disconnect';send({balance:1,subscribe:1});loadSym();updBtns();break}
-    case 'balance':bal=+m.balance.balance;$('bal').textContent=f2(bal);break;
-    case 'history':if(m.req_id!==reqId)break;pip=m.pip_size||2;prices=m.history.prices.map(Number);digits=prices.map(dig);loaded=true;render();break;
-    case 'tick':if(!loaded||m.tick.symbol!==sym)break;pip=m.tick.pip_size||pip;
-      prices.push(+m.tick.quote);digits.push(dig(+m.tick.quote));if(prices.length>1000){prices.shift();digits.shift()}
-      render();if(running&&!pending)placeTrade();break;
-    case 'proposal':if(!running){pending=false;break}send({buy:m.proposal.id,price:m.proposal.ask_price});break;
-    case 'buy':send({proposal_open_contract:1,contract_id:m.buy.contract_id,subscribe:1});break;
-    case 'proposal_open_contract':{const c=m.proposal_open_contract;if(c.is_sold){if(m.subscription)send({forget:m.subscription.id});done(c)}break}
+    case 'balance':bal=+m.balance.balance;balRx=true;cur=m.balance.currency||cur;$('bal').textContent=f2(bal)+' '+cur;break;
+    case 'proposal':log('[ACC] proposal response '+JSON.stringify(m));if(!running){pending=false;break}sendAcc({buy:m.proposal.id,price:lastAmount});break;
+    case 'buy':log('[ACC] buy response '+JSON.stringify(m));sendAcc({proposal_open_contract:1,contract_id:m.buy.contract_id,subscribe:1});break;
+    case 'proposal_open_contract':{const c=m.proposal_open_contract;if(c.is_sold){log('[ACC] contract sold, profit '+c.profit);if(m.subscription)sendAcc({forget:m.subscription.id});done(c)}break}
   }
 }
 
+/* ---------- Demo / Real mode and account list ---------- */
+const acctType=a=>{const id=String(a.account_id||a.id||a.loginid||''),t=String(a.account_type||a.type||'');return(a.is_demo===true||/demo|virtual/i.test(t)||/^(DOT|VR)/i.test(id))?'demo':'real'};
+function setMode(m){
+  banner(m==='real');
+  $('mDemo').className=real?'gry':'';$('mReal').className=real?'':'gry';
+  accList=[];$('accSel').innerHTML='<option value="">Load accounts first</option>';
+  accManual=true;if(accWs)disconnectAccount(); // account only, public ticks keep running
+}
+$('mDemo').onclick=()=>{if(real)setMode('demo')};
+$('mReal').onclick=()=>{if(!real&&confirm('Trading is risky. You can lose real money, and a bot can lose it fast.\n\nSwitch to REAL mode?'))setMode('real')};
+function fillAccounts(){
+  const sel=$('accSel'),want=real?'real':'demo',mine=accList.filter(a=>a.type===want);
+  sel.innerHTML='';
+  if(!mine.length){sel.add(new Option('No '+want+' account found',''));return false}
+  mine.forEach(a=>sel.add(new Option(a.type+' - '+a.id+(a.bal!==''?' - '+a.bal+' '+a.cur:''),a.id)));return true;
+}
+$('btnLoad').onclick=async()=>{
+  const appId=$('appId').value.trim(),pat=$('pat').value.trim();
+  if(!appId||!pat){alert('Paste App ID and PAT first');return}
+  setErr('');setStatus('Loading accounts...');log('[ACC] loading accounts');
+  try{
+    const r=await fetch(ACCOUNTS_URL,{headers:{'Authorization':'Bearer '+pat,'Deriv-App-ID':appId}});
+    let j={};try{j=await r.json()}catch{}
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('Accounts failed, HTTP '+r.status));
+    const list=j.data||j.accounts||[];
+    if(!Array.isArray(list)||!list.length)throw new Error('No accounts returned. Check the PAT has the trade scope.');
+    log('[ACC] accounts HTTP '+r.status+', '+list.length+' returned. Fields: '+Object.keys(list[0]).join(', '));
+    accList=list.map(a=>({id:String(a.account_id||a.id||a.loginid||''),type:acctType(a),bal:a.balance??'',cur:a.currency||''})).filter(a=>a.id);
+    const ok=fillAccounts();
+    setStatus(ok?'Accounts loaded. Pick one and connect.':'No '+(real?'real':'demo')+' account in this list. Switch mode or check your PAT.',ok?'#00c390':'#ff444f');
+  }catch(e){setStatus(e.message,'#ff444f');setErr(e.message);log('[ACC] LOAD ACCOUNTS ERROR: '+e.message+' (Failed to fetch usually means a network or CORS block)')}
+};
+async function connectFlow(c,auto){
+  setErr('');setStatus(auto?'Reconnecting: requesting fresh OTP...':'Requesting one-time OTP...');log('[ACC] requesting '+(auto?'a FRESH ':'')+'OTP');
+  try{
+    const r=await fetch(OTP_BASE+encodeURIComponent(c.acc)+'/otp',{method:'POST',headers:{'Authorization':'Bearer '+c.pat,'Deriv-App-ID':c.appId}});
+    let j={};try{j=await r.json()}catch{}
+    if(!r.ok||!j.data||!j.data.url)throw new Error((j.error&&j.error.message)||('OTP request failed, HTTP '+r.status));
+    const url=j.data.url,meta=accList.find(a=>a.id===c.acc);
+    const isReal=/\/real/i.test(url)?true:/\/demo/i.test(url)?false:!!(meta&&meta.type==='real');
+    if(isReal!==real){const m='This is a '+(isReal?'REAL':'DEMO')+' account but '+(real?'Real':'Demo')+' mode is selected. Not connected.';setErr(m);setStatus(m,'#ff444f');log('[ACC] '+m);return false}
+    if(auto&&(accManual||!running)){log('[ACC] reconnect cancelled');return false}
+    $('accShow').textContent=c.acc;openAccount(url); // OTP URL is single use, valid about 2 minutes, never reused, never logged
+    return true;
+  }catch(e){setStatus('Disconnected','#ff444f');setErr(e.message);log('[ACC] '+(auto?'RECONNECT':'CONNECT')+' ERROR: '+e.message);return false}
+}
+$('btnAcc').onclick=async()=>{
+  if(accWs){log('[ACC] disconnected by user');disconnectAccount();return}
+  const appId=$('appId').value.trim(),pat=$('pat').value.trim(),acc=$('accSel').value;
+  if(!appId||!pat||!acc){alert('Paste App ID and PAT, load accounts and select one');return}
+  lastCreds={appId,pat,acc};accManual=false;accRetry=0;
+  await connectFlow(lastCreds,false);
+};
+
+/* ---------- render throttle: full redraw at most 2 times per second ---------- */
+function scheduleRender(){rDirty=true;if(rT)return;rT=setTimeout(()=>{rT=0;lastRender=Date.now();if(rDirty){rDirty=false;render()}},Math.max(0,1000-(Date.now()-lastRender)))}
+function computeHot(){const c=Array(10).fill(0);digits.forEach(d=>c[d]++);hot=c.indexOf(Math.max(...c));return hot}
+
 /* ---------- analysis ---------- */
 function render(){
-  const n=digits.length;if(!n)return;
+  const n=digits.length;
+  if(!n){$('digits').innerHTML='';return}
   const c=Array(10).fill(0);digits.forEach(d=>c[d]++);
   const mx=Math.max(...c),mn=Math.min(...c),p=c.map(x=>x/n*100);hot=c.indexOf(mx);const cold=c.indexOf(mn),now=digits[n-1];
-  $('n').textContent=n;$('last').textContent=prices[n-1].toFixed(pip);$('title').textContent='Digit distribution: '+NAME[sym];
-  $('digits').innerHTML=c.map((x,d)=>`<div class="dbox ${d===hot?'hot':d===cold?'cold':''} ${d===now?'now':''}"><div class="text-xl font-bold">${d}</div><div class="text-xs">${x}</div><div class="text-xs ${d===hot?'win':d===cold?'loss':'text-gray-400'}">${p[d].toFixed(1)}%</div><div class="bar mt-1"><div style="width:${x/mx*100}%;background:${d===hot?'var(--green)':d===cold?'var(--red)':'#5b6770'}"></div></div></div>`).join('');
-  const S=(f)=>digits.filter(f).length/n*100,even=S(d=>d%2===0),odd=100-even,o5=S(d=>d>5),u5=S(d=>d<5);
-  const pair=(a,x,b,y)=>`<div><div class="flex justify-between text-sm"><span class="win">${a} ${x.toFixed(1)}%</span><span class="loss">${b} ${y.toFixed(1)}%</span></div><div class="bar flex"><div style="width:${x}%;background:var(--green)"></div><div style="width:${y}%;background:var(--red)"></div></div></div>`;
-  $('pairs').innerHTML=pair('Even',even,'Odd',odd)+pair('Over 5',o5,'Under 5',u5)+`<div class="text-xs text-gray-400">Digit 5 itself: ${p[5].toFixed(1)}% (neither over nor under 5)</div>`;
-  $('ranges').innerHTML=[['Over 2',S(d=>d>2)],['Over 3',S(d=>d>3)],['Under 7',S(d=>d<7)],['Under 6',S(d=>d<6)]].map(([l,v])=>`<div><div class="flex justify-between text-sm"><span>${l}</span><b>${v.toFixed(1)}%</b></div><div class="bar"><div style="width:${v}%;background:#4a8fe7"></div></div></div>`).join('');
-  $('last20').innerHTML=digits.slice(-20).map((d,i,a)=>`<span class="chip" style="${i===a.length-1?'outline:2px solid #fff':''};color:${d%2?'#ffd33d':'#7fd1ff'}">${d}</span>`).join('')+'<span class="text-xs text-gray-400 self-center ml-2">blue = even, yellow = odd</span>';
+  $('n').textContent=n;$('price').textContent=prices[n-1].toFixed(pip);$('digit').textContent=now;
+  $('digits').innerHTML=c.map((x,d)=>`<div class="dbox ${d===hot?'hot':d===cold?'cold':''} ${d===now?'now':''}"><div style="font-size:1.2rem;font-weight:700">${d}</div><div class="mut">${x}</div><div class="${d===hot?'win':d===cold?'loss':'mut'}" style="font-size:.75rem">${p[d].toFixed(1)}%</div><div class="bar" style="margin-top:4px"><div style="width:${x/mx*100}%;background:${d===hot?'var(--green)':d===cold?'var(--red)':'#5b6770'}"></div></div></div>`).join('');
+  const S=f=>digits.filter(f).length/n*100,even=S(d=>d%2===0),o5=S(d=>d>5),u5=S(d=>d<5);
+  const pair=(a,x,b,y)=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span class="win">${a} ${x.toFixed(1)}%</span><span class="loss">${b} ${y.toFixed(1)}%</span></div><div class="bar"><div style="width:${x}%;background:var(--green)"></div><div style="width:${y}%;background:var(--red)"></div></div></div>`;
+  $('pairs').innerHTML=pair('Even',even,'Odd',100-even)+pair('Over 5',o5,'Under 5',u5)+`<div class="mut">Digit 5 itself: ${p[5].toFixed(1)}% (neither over nor under 5)</div>`;
+  $('ranges').innerHTML=[['Over 2',S(d=>d>2)],['Over 3',S(d=>d>3)],['Under 7',S(d=>d<7)],['Under 6',S(d=>d<6)]].map(([l,v])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${l}</span><b>${v.toFixed(1)}%</b></div><div class="bar"><div style="width:${v}%;background:#4a8fe7"></div></div></div>`).join('');
+  $('last20').innerHTML=digits.slice(-20).map((d,i,a)=>`<span class="chip" style="${i===a.length-1?'outline:2px solid #fff':''};color:${d%2?'#ffd33d':'#7fd1ff'}">${d}</span>`).join('')+'<span class="mut" style="margin-left:6px">blue = even, yellow = odd</span>';
   $('pred').innerHTML=`Highest Probability Next: <b class="win">Digit ${hot}</b> (${p[hot].toFixed(1)}% in last ${n} ticks). This is based on history, NOT a guarantee.`;
   const s=[],lo=p[0]+p[1]+p[2],hi=p[8]+p[9];
   if(lo<25)s.push(`Consider <b class="win">OVER 2</b> (digits 0, 1, 2 are only ${lo.toFixed(1)}% combined, below 25%)`);
   if(hi<20)s.push(`Consider <b class="win">UNDER 7</b> (digits 8, 9 are only ${hi.toFixed(1)}% combined, below 20%)`);
-  $('sugg').innerHTML=s.length?'Suggested trade: '+s.join('<br>'):'<span class="text-gray-400">No suggested trade right now (0, 1, 2 = '+lo.toFixed(1)+'%, 8 and 9 = '+hi.toFixed(1)+'%).</span>';
+  $('sugg').innerHTML=s.length?'Suggested trade: '+s.join('<br>'):`<span class="mut">No suggested trade right now (0, 1, 2 = ${lo.toFixed(1)}%, 8 and 9 = ${hi.toFixed(1)}%).</span>`;
   draw();
 }
-
-/* ---------- chart ---------- */
 function draw(){
-  const cv=$('chart'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;
+  const cv=$('chart'),w=cv.getBoundingClientRect().width,r={width:w,height:180},d=devicePixelRatio||1;if(!w)return;cv.width=Math.round(w*d);cv.height=Math.round(180*d);
   const g=cv.getContext('2d');g.scale(d,d);const a=prices.slice(-80);if(a.length<2)return;
   const mn=Math.min(...a),mx=Math.max(...a),pad=(mx-mn)*.1||1,lo=mn-pad,hi=mx+pad,W=r.width-55;
   const X=i=>i/(a.length-1)*W,Y=v=>r.height-(v-lo)/(hi-lo)*r.height;
@@ -210,37 +320,49 @@ function draw(){
   g.strokeStyle='#ff444f';g.lineWidth=2;g.beginPath();a.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke();
   g.fillStyle='#ff444f';g.beginPath();g.arc(X(a.length-1),Y(a[a.length-1]),4,0,7);g.fill();
 }
-addEventListener('resize',draw);
+addEventListener('resize',scheduleRender);
 
-/* ---------- auto trade ---------- */
-function updBtns(){const on=$('auto').checked&&authed&&hasToken&&loaded!==undefined;$('btnStart').disabled=!on||running;$('btnStop').disabled=!running}
-$('auto').onchange=()=>{$('autoBox').classList.toggle('hidden',!$('auto').checked);if(!$('auto').checked)stopBot();updBtns()};
-function lock(on){['atype','stake','max','tp','sl','auto'].forEach(i=>$(i).disabled=on)}
+/* ---------- auto trade (account connection only) ---------- */
+function updBtns(){$('btnStart').disabled=running;$('btnStop').disabled=!running} // Start is only disabled while running, conditions are checked on click
+$('auto').onchange=()=>{$('autoBox').hidden=!$('auto').checked;if(!$('auto').checked)stopBot();updBtns()};
+const lock=on=>['atype','stake','max','tp','sl','auto','symbol'].forEach(i=>$(i).disabled=on);
+const cfg=()=>({type:$('atype').value,stake:+$('stake').value,max:+$('max').value,tp:+$('tp').value,sl:+$('sl').value});
 $('btnStart').onclick=()=>{
-  const c=cfg();
-  if(!(c.sl>0)){setErr('Stop Loss must be above 0. The bot never trades without one.');return}
-  if(!(c.tp>0)||c.stake<0.35||!(c.max>0)){setErr('Check stake (min 0.35), take profit and max trades.');return}
-  if(!loaded){setErr('Wait for ticks to load.');return}
-  if(mode==='real'&&!confirm('REAL account: the bot will place trades with real money. Start anyway?'))return;
-  setErr('');st={t:0,w:0,l:0,pl:0};stats();running=true;lock(true);updBtns();
+  const c=cfg(),block=r=>{const t='START BLOCKED: '+r;$('startMsg').textContent=t;log('[BOT] '+t)};
+  if(running)return block('bot is already running');
+  if(!$('auto').checked)return block('Auto Trade toggle is OFF');
+  if(!accWs||accWs.readyState!==1)return block('account not connected');
+  if(!balRx)return block('balance not received yet');
+  if(!pubWs||pubWs.readyState!==1)return block('public ticks not connected');
+  if(digits.length<MIN_TICKS)return block('ticks '+digits.length+'/'+MIN_TICKS);
+  if(!(c.stake>=0.35))return block('stake invalid (minimum 0.35)');
+  if(!(c.sl>0))return block('stop loss invalid (must be above 0)');
+  if(!(c.tp>0))return block('take profit invalid (must be above 0)');
+  if(!(c.max>=1))return block('max trades invalid');
+  if(c.stake>bal)return block('stake '+c.stake+' is higher than balance '+f2(bal));
+  if(real&&!confirm('REAL account: the bot will place trades with real money. Start anyway?'))return block('Real mode confirmation cancelled');
+  $('startMsg').textContent='';setErr('');st={t:0,w:0,l:0,pl:0};stats();running=true;pending=false;waitLogged=false;lock(true);updBtns();
+  log('[BOT] START OK: '+(c.type==='DIGITMATCH'?'Matches':'Differs')+' on '+sym+', stake '+c.stake+', TP '+c.tp+', SL '+c.sl+', max '+c.max+', hottest digit '+computeHot());
+  placeTrade();
 };
 $('btnStop').onclick=()=>stopBot('');
-function stopBot(why){const was=running;running=false;lock(false);updBtns();if(why)setErr(why)}
-const cfg=()=>({type:$('atype').value,stake:+$('stake').value,max:+$('max').value,tp:+$('tp').value,sl:+$('sl').value});
+function stopBot(why){running=false;lock(false);updBtns();if(why){setErr(why);log('[BOT] STOPPED: '+why)}}
 function placeTrade(){
+  if(!accWs||accWs.readyState!==1){if(!waitLogged){log('[BOT] waiting for the account socket to reconnect');waitLogged=true}return}
   const c=cfg();
   if(st.pl>=c.tp)return stopBot('Take profit reached. Bot stopped.');
   if(st.pl<=-c.sl)return stopBot('Stop loss reached. Bot stopped.');
   if(st.t>=c.max)return stopBot('Max trades reached. Bot stopped.');
   if(c.stake>bal)return stopBot('Stake is higher than your balance. Bot stopped.');
   pending=true;
-  send({proposal:1,amount:c.stake,basis:'stake',contract_type:c.type,currency:cur,duration:1,duration_unit:'t',symbol:sym,barrier:String(hot)});
+  lastAmount=c.stake;
+  if(!sendAcc({proposal:1,amount:c.stake,basis:'stake',contract_type:c.type,currency:cur||'USD',duration:1,duration_unit:'t',underlying_symbol:sym,barrier:String(computeHot())})){pending=false;return}
 }
 function done(c){
-  const pr=+c.profit,won=pr>0;st.t++;won?st.w++:st.l++;st.pl+=pr;
+  const pr=+c.profit,won=pr>0;st.t++;won?st.w++:st.l++;st.pl+=pr;log('[BOT] RESULT '+(won?'WIN':'LOSS')+' profit '+f2(pr)+' | trades '+st.t+', P/L '+f2(st.pl));
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td>${new Date().toLocaleTimeString()}</td><td>${NAME[c.underlying]||c.underlying}</td><td>${c.contract_type==='DIGITMATCH'?'Matches':'Differs'} ${c.barrier}</td><td>${f2(c.buy_price)}</td><td class="${won?'win':'loss'} font-bold">${won?'WIN':'LOSS'}</td><td class="${won?'win':'loss'}">${pr>=0?'+':''}${f2(pr)}</td>`;
-  $('hist').prepend(tr);while($('hist').rows.length>200)$('hist').deleteRow(-1);
+  tr.innerHTML=`<td>${new Date().toLocaleTimeString()}</td><td>${NAME[c.underlying]||c.underlying}</td><td>${c.contract_type==='DIGITMATCH'?'Matches':'Differs'} ${c.barrier}</td><td>${f2(c.buy_price)}</td><td class="${won?'win':'loss'}"><b>${won?'WIN':'LOSS'}</b></td><td class="${won?'win':'loss'}">${pr>=0?'+':''}${f2(pr)}</td>`;
+  $('hist').prepend(tr);while($('hist').rows.length>20)$('hist').deleteRow(-1);
   stats();pending=false;const k=cfg();
   if(running){if(st.pl>=k.tp)stopBot('Take profit reached. Bot stopped.');else if(st.pl<=-k.sl)stopBot('Stop loss reached. Bot stopped.');else if(st.t>=k.max)stopBot('Max trades reached. Bot stopped.')}
 }
